@@ -238,9 +238,13 @@ func (s *tsmom) rebalance(dir pos, targetQty float64) {
 
 // sizeDriftExceeds 判断目标仓位相对当前持仓的漂移是否大到需要调仓。
 // curQty<=0 时返回 true（保证总能开出仓位；正常同方向流程里 curQty 必 >0）。
+// 取整后张数相同则不算漂移：基础币过了阈值、交易所却只能下出同样的张数。
 func (s *tsmom) sizeDriftExceeds(targetQty float64) bool {
 	if s.curQty <= 0 {
 		return true
+	}
+	if sameExecutableSize(s.cfg.InstID, s.cfg.InstType, s.curQty, targetQty) {
+		return false
 	}
 	return math.Abs(targetQty-s.curQty)/s.curQty > s.resizeThreshold
 }

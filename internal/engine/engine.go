@@ -334,34 +334,13 @@ func fallback(s, def string) string {
 	return s
 }
 
-// swapCtVal OKX 永续合约面值。1 张 = ctVal 个基础币。
-//
-// 这是个**静态快照**——OKX 偶尔会改面值（比如 BTC 永续 2024 从 0.01 改过）。
-// 生产环境应该在启动时拉 /api/v5/public/instruments 拿到最新值。
-//
-// 漏配的标的会落到 fallback：直接用 strategy 算的 size（=1 张），可能偏差很大。
-var swapCtVal = map[string]float64{
-	"BTC-USDT-SWAP":   0.01,
-	"ETH-USDT-SWAP":   0.1,
-	"SOL-USDT-SWAP":   1.0,
-	"DOGE-USDT-SWAP":  1000.0,
-	"XRP-USDT-SWAP":   100.0,
-	"BNB-USDT-SWAP":   0.01,
-	"LTC-USDT-SWAP":   1.0,
-	"BCH-USDT-SWAP":   0.1,
-	"ADA-USDT-SWAP":   100.0,
-	"AVAX-USDT-SWAP":  1.0,
-	"MATIC-USDT-SWAP": 10.0,
-	"TRX-USDT-SWAP":   1000.0,
-}
-
 // notionalUSDT 把 OKX 的"张数"折算成名义 USDT：张数 × 合约面值 × 价格。
 //
 // 这是持仓/成交估值的唯一入口——bootstrap 同步和成交回报都必须走它，
 // 否则"张 × 价格"会漏乘 ctVal，估值虚高 1/ctVal 倍（ETH 是 10 倍），
 // 直接污染风控的持仓上限判断。现货 / 未知合约退化 1:1（ct=1）。
 func notionalUSDT(instID string, contracts, price float64) float64 {
-	ct, ok := swapCtVal[instID]
+	ct, ok := types.CtVal(instID)
 	if !ok {
 		ct = 1
 	}
@@ -372,7 +351,7 @@ func notionalUSDT(instID string, contracts, price float64) float64 {
 // 与 notionalUSDT 对称，用于把交易所持仓（张）传给策略（策略 curQty 按基础币记）。
 // 现货 / 未知合约退化 1:1（ct=1）。
 func contractsToBaseQty(instID string, contracts float64) float64 {
-	ct, ok := swapCtVal[instID]
+	ct, ok := types.CtVal(instID)
 	if !ok {
 		ct = 1
 	}
@@ -380,24 +359,14 @@ func contractsToBaseQty(instID string, contracts float64) float64 {
 }
 
 // convertToOKXSize 把策略层的"基础币数量"转换成 OKX 接受的"张数"。
-// 现货不需要转换；合约按 ctVal 折算并向下取整到整数张。
+// 取整规则在 types.OrderSize，策略的调仓判断走同一个函数。
 func convertToOKXSize(instID string, instType types.InstType, baseQty float64) float64 {
-	if instType != types.InstSwap && instType != types.InstFutures {
-		return baseQty
-	}
-	ct, ok := swapCtVal[instID]
-	if !ok {
+	size, known := types.OrderSize(instID, instType, baseQty)
+	if !known {
 		slog.Warn("未知合约面值 ctVal，size 不转换（可能严重偏差！）",
 			"instId", instID)
-		return baseQty
 	}
-	contracts := baseQty / ct
-	// OKX 要求张数为正整数。int() 等价于 floor（对正数）。
-	// 宁可仓位略小也不超出预期 size。
-	if contracts < 1 {
-		return 0 // 量太小，不下单
-	}
-	return float64(int(contracts))
+	return size
 }
 
 // tradeMode 现货用 cash，合约默认 cross。逐仓需要在策略层显式决定（暂未支持）。

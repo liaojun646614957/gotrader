@@ -61,6 +61,14 @@ type PositionSyncer interface {
 	SyncPosition(dir types.PosSide, baseQty float64)
 }
 
+// sameExecutableSize 判断两笔基础币数量换成交易所下单数量后是否相同。
+// ETH 0.300 和 0.388 都是 3 张，这种调仓平完再开，仓位不变，只交手续费。
+func sameExecutableSize(instID string, instType types.InstType, cur, target float64) bool {
+	curSize, _ := types.OrderSize(instID, instType, cur)
+	targetSize, _ := types.OrderSize(instID, instType, target)
+	return curSize == targetSize
+}
+
 // Factory 创建策略实例。
 type Factory func() Strategy
 

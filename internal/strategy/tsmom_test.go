@@ -290,6 +290,20 @@ func TestTSMOM_NoResizeOnSmallDrift(t *testing.T) {
 	}
 }
 
+// TestTSMOM_NoResizeWhenContractSizeUnchanged 覆盖 2026-11-18 的空操作：
+// 已持有 0.3 ETH（3 张），目标 0.388 ETH 漂移 29% 超过阈值，
+// 但 0.388/0.1 向下取整仍是 3 张。这时不该平开。
+func TestTSMOM_NoResizeWhenContractSizeUnchanged(t *testing.T) {
+	s, sigs := newTSMOMForResize(t)
+	s.state = posShort
+	s.curQty = 0.3
+
+	s.rebalance(posShort, 0.38818051721267754)
+	if got := drainSignalsTest(sigs); len(got) != 0 {
+		t.Fatalf("取整后仍是 3 张，不应平开，却收到 %d 个信号: %+v", len(got), got)
+	}
+}
+
 func lastOpenSize(sigs []types.Signal) (float64, bool) {
 	_, opens := splitSignals(sigs)
 	if len(opens) == 0 {

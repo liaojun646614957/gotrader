@@ -138,7 +138,7 @@ func (e *Engine) RunOnce(ctx context.Context) error {
 // lastFailErr   ：最后一次失败的错误（OKX 返回的真实原因）。
 func (e *Engine) printDecisionSummary(last types.Kline, longQty, shortQty float64,
 	signalsEmitted, ordersOK, ordersFail int, lastFailErr error) {
-	contractsToETH, hasCtVal := swapCtVal[e.stratCfg.InstID]
+	contractsToETH, hasCtVal := types.CtVal(e.stratCfg.InstID)
 	if !hasCtVal {
 		contractsToETH = 1 // 现货或未知合约面值时退化为 1:1
 	}
