@@ -45,9 +45,9 @@ type vmm struct {
 	cfg     Config
 	signals chan<- types.Signal
 
-	returnLookback int     // 用过去 N 根 K 线判断动量方向（论文 5-7）
-	volLookback    int     // 用过去 N 根 K 线算波动率（论文 ~120 = 6 个月日线）
-	rebalanceBars  int     // 再平衡间隔（论文周度 = 7 根日线）
+	returnLookback  int     // 用过去 N 根 K 线判断动量方向（论文 5-7）
+	volLookback     int     // 用过去 N 根 K 线算波动率（论文 ~120 = 6 个月日线）
+	rebalanceBars   int     // 再平衡间隔（论文周度 = 7 根日线）
 	targetVolAnnual float64 // 年化目标波动率
 	barsPerYear     float64 // 年化用
 	basePositionUSD float64 // 100% 仓位对应的名义 USD（一般 = 初始资金）

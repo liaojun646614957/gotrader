@@ -2,11 +2,11 @@
 //
 // 数据流（这是整个系统的核心，看明白这个图就懂了一半）：
 //
-//	    OKX WS ─┐
-//	            ├──► events ch ──► dispatch ──► strategy.OnXxx ──► signals ch
-//	    OKX WS ─┘                                                       │
-//	                                                                    ▼
-//	                                                   risk.Check ─► OKX REST place
+//	OKX WS ─┐
+//	        ├──► events ch ──► dispatch ──► strategy.OnXxx ──► signals ch
+//	OKX WS ─┘                                                       │
+//	                                                                ▼
+//	                                               risk.Check ─► OKX REST place
 //
 // 单 goroutine 跑 dispatch + place（避免锁）；WS reader 各自一个 goroutine。
 package engine
@@ -38,9 +38,9 @@ type Engine struct {
 	positionMode string          // "net"（单向，OKX 默认）/ "long_short"（双向）。决定下单是否带 posSide。
 
 	// 市场状态缓存：最新成交价、持仓金额
-	mu             sync.RWMutex
-	lastPrice      map[string]float64 // instID -> price
-	positionValue  map[string]float64 // instID -> 持仓 USDT 估值
+	mu            sync.RWMutex
+	lastPrice     map[string]float64 // instID -> price
+	positionValue map[string]float64 // instID -> 持仓 USDT 估值
 }
 
 // New 构造 Engine。notifier 传 nil 等价于 notify.Noop{}（永远不会 panic）。
@@ -341,18 +341,18 @@ func fallback(s, def string) string {
 //
 // 漏配的标的会落到 fallback：直接用 strategy 算的 size（=1 张），可能偏差很大。
 var swapCtVal = map[string]float64{
-	"BTC-USDT-SWAP":  0.01,
-	"ETH-USDT-SWAP":  0.1,
-	"SOL-USDT-SWAP":  1.0,
-	"DOGE-USDT-SWAP": 1000.0,
-	"XRP-USDT-SWAP":  100.0,
-	"BNB-USDT-SWAP":  0.01,
-	"LTC-USDT-SWAP":  1.0,
-	"BCH-USDT-SWAP":  0.1,
-	"ADA-USDT-SWAP":  100.0,
-	"AVAX-USDT-SWAP": 1.0,
+	"BTC-USDT-SWAP":   0.01,
+	"ETH-USDT-SWAP":   0.1,
+	"SOL-USDT-SWAP":   1.0,
+	"DOGE-USDT-SWAP":  1000.0,
+	"XRP-USDT-SWAP":   100.0,
+	"BNB-USDT-SWAP":   0.01,
+	"LTC-USDT-SWAP":   1.0,
+	"BCH-USDT-SWAP":   0.1,
+	"ADA-USDT-SWAP":   100.0,
+	"AVAX-USDT-SWAP":  1.0,
 	"MATIC-USDT-SWAP": 10.0,
-	"TRX-USDT-SWAP":  1000.0,
+	"TRX-USDT-SWAP":   1000.0,
 }
 
 // notionalUSDT 把 OKX 的"张数"折算成名义 USDT：张数 × 合约面值 × 价格。

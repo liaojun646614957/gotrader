@@ -220,9 +220,9 @@ func baseCcyOf(instID string) string {
 //
 // 两种情形：
 //   - 真实持仓 = 0    → 注入 ReduceOnly+Filled 事件，触发策略把 state 重置为 FLAT
-//                       （tsmom / chan_bs 都在 OnOrderUpdate 里实现了这个逻辑）
+//     （tsmom / chan_bs 都在 OnOrderUpdate 里实现了这个逻辑）
 //   - 真实持仓 != 0   → 若策略实现了 PositionSyncer，用真实方向 + 数量强制覆盖其 state；
-//                       否则退回"沿用预热推导值"（可能与真实持仓方向相反，见下）。
+//     否则退回"沿用预热推导值"（可能与真实持仓方向相反，见下）。
 //
 // 为什么真实持仓非零也必须对齐：预热推导的方向可能和账户真实持仓相反
 // （如推导 SHORT、实际 LONG），策略会以为要"平掉 SHORT"而发同方向 reduce-only，
